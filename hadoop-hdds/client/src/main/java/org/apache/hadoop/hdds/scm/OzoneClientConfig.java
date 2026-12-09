@@ -70,7 +70,7 @@ public class OzoneClientConfig {
       type = ConfigType.INT,
       description = "Maximum number of local block replicas (block metadata and open file descriptor) cached by " +
           "a client for short-circuit read, so that reopening a cached block does not send GetBlock to the " +
-          "datanode again. Set to 0 to disable the cache. Only used when short-circuit read is enabled.",
+          "datanode again. Set to 0 will disable the stream cache. Only used when short-circuit read is enabled.",
       tags = { ConfigTag.CLIENT })
   private int shortCircuitBlockCacheSize = 256;
 
@@ -78,7 +78,7 @@ public class OzoneClientConfig {
       defaultValue = "5m",
       type = ConfigType.TIME,
       description = "Time after its last access when a local block replica is removed from the short-circuit " +
-          "block cache.",
+          "block cache. Set to 0 will disable the stream cache. Only used when short-circuit read is enabled.",
       tags = { ConfigTag.CLIENT })
   private Duration shortCircuitBlockCacheExpiry = Duration.ofMinutes(5);
   

@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.hadoop.hdds.client.BlockID;
 import org.apache.hadoop.hdds.client.ContainerBlockID;
 import org.apache.hadoop.hdds.protocol.datanode.proto.ContainerProtos.BlockData;
+import org.apache.hadoop.ozone.util.CacheMetrics;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,6 +55,7 @@ public class ShortCircuitStreamCache implements Closeable {
 
   private final Cache<ContainerBlockID, Replica> cache;
   private final ExecutorService closeExecutor;
+  private final CacheMetrics cacheMetrics;
 
   public ShortCircuitStreamCache(int maxSize, long expiryMs, ExecutorService closeExecutor,
       ScheduledExecutorService cleanupExecutor) {
@@ -68,6 +70,7 @@ public class ShortCircuitStreamCache implements Closeable {
     this.closeExecutor = closeExecutor;
     cleanupExecutor.scheduleAtFixedRate(this::cleanUp, expiryMs, expiryMs, MILLISECONDS);
     cleanupExecutor.scheduleAtFixedRate(this::logCacheStats, expiryMs, expiryMs, MILLISECONDS);
+    cacheMetrics = CacheMetrics.create(cache, this);
     LOG.info("{} is created with maxSize {}, expiryMs {}", this.hashCode(), maxSize, expiryMs);
   }
 
@@ -128,6 +131,7 @@ public class ShortCircuitStreamCache implements Closeable {
     logCacheStats();
     cache.invalidateAll();
     cache.cleanUp();
+    cacheMetrics.unregister();
   }
 
   public synchronized void cleanUp() {
@@ -136,8 +140,10 @@ public class ShortCircuitStreamCache implements Closeable {
 
   private void logCacheStats() {
     CacheStats stats = cache.stats();
-    LOG.info("{} Hits: {}, Misses: {}, HitRate: {}, MissRate: {}, AverageLoadPenalty(Ns): {}", this.hashCode(),
-        stats.hitCount(), stats.missCount(), stats.hitRate(), stats.missRate(), stats.averageLoadPenalty());
+    if (LOG.isDebugEnabled()) {
+      LOG.debug("{} Hits: {}, Misses: {}, HitRate: {}, MissRate: {}, AverageLoadPenalty(Ns): {}", this.hashCode(),
+          stats.hitCount(), stats.missCount(), stats.hitRate(), stats.missRate(), stats.averageLoadPenalty());
+    }
   }
 
   private void onRemoval(Replica info) {

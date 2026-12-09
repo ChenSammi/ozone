@@ -63,6 +63,8 @@ import org.apache.hadoop.hdds.scm.XceiverClientFactory;
 import org.apache.hadoop.hdds.scm.XceiverClientShortCircuit;
 import org.apache.hadoop.hdds.scm.pipeline.MockPipeline;
 import org.apache.hadoop.hdds.scm.pipeline.Pipeline;
+import org.apache.hadoop.metrics2.lib.DefaultMetricsSystem;
+import org.apache.hadoop.ozone.util.CacheMetrics;
 import org.apache.ozone.test.GenericTestUtils;
 import org.apache.ratis.thirdparty.com.google.protobuf.ByteString;
 import org.junit.jupiter.api.AfterAll;
@@ -198,6 +200,15 @@ class TestShortCircuitStreamCache {
       cache.release(second);
       assertFalse(second.isClosed());
     }
+  }
+
+  @Test
+  void testCacheMetrics() {
+    ShortCircuitStreamCache cache = new ShortCircuitStreamCache(10, EXPIRY_MS, closeExecutor, cleanupExecutor);
+    String sourceName = CacheMetrics.SOURCE_NAME + "-ShortCircuitStreamCache@" + Integer.toHexString(cache.hashCode());
+    assertNotNull(DefaultMetricsSystem.instance().getSource(sourceName));
+    cache.close();
+    assertNull(DefaultMetricsSystem.instance().getSource(sourceName));
   }
 
   @Test
